@@ -12,7 +12,7 @@ Open `index.html` to start.
 ## Runs on your own device
 
 - **Saving:** everything (characters, places, scenes) is saved on your device in the browser (IndexedDB). Use **⚙️ App → Save a backup file** to keep a copy or move it to another device.
-- **AI:** the AI runs on your device with [WebLLM](https://github.com/mlc-ai/web-llm) (WebGPU). No server and no account. The model downloads once (about 1 GB for the recommended model) and is then kept on the device. Pick the model in **⚙️ App**.
+- **AI:** the AI runs on your device with [WebLLM](https://github.com/mlc-ai/web-llm) (WebGPU). No server and no account. The model downloads once (about 0.9 GB for the default Llama 3.2 1B model) and is then kept on the device. Pick the model in **⚙️ App**.
 - **Needs:** a browser with WebGPU — recent Chrome or Edge on a computer, or Chrome on a newer Android phone. Without WebGPU everything works except the AI buttons.
 - **Install:** open the site and choose "Install app" / "Add to Home screen". After the first visit it opens offline.
 

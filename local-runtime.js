@@ -31,12 +31,12 @@
   async function importAll(file){const d=JSON.parse(await file.text());if(!d||d.app!=='comedy-studio'||!d.db)throw new Error('This is not a Comedy Studio backup.');await ready;for(const n of Object.keys(d.db))for(const id of Object.keys(d.db[n])){col(n)[id]=d.db[n][id];await idbPut(n+'/'+id,d.db[n][id])}Object.keys(d.db).forEach(notify)}
 
   /* ---------------- AI on this device (WebLLM) ---------------- */
-  const MODELS=[['Qwen2.5-1.5B-Instruct-q4f16_1-MLC','Qwen 2.5 · 1.5B — fast, about 1 GB (recommended)'],['Qwen2.5-3B-Instruct-q4f16_1-MLC','Qwen 2.5 · 3B — smarter, about 2 GB'],['Llama-3.2-3B-Instruct-q4f16_1-MLC','Llama 3.2 · 3B — about 2 GB'],['Llama-3.2-1B-Instruct-q4f16_1-MLC','Llama 3.2 · 1B — smallest, about 0.9 GB'],['Qwen2.5-7B-Instruct-q4f16_1-MLC','Qwen 2.5 · 7B — best, about 5 GB, strong computers only']];
+  const MODELS=[['Llama-3.2-1B-Instruct-q4f16_1-MLC','Llama 3.2 · 1B — small and fast, about 0.9 GB (default)'],['Qwen2.5-1.5B-Instruct-q4f16_1-MLC','Qwen 2.5 · 1.5B — about 1 GB'],['Qwen2.5-3B-Instruct-q4f16_1-MLC','Qwen 2.5 · 3B — smarter, about 2 GB'],['Llama-3.2-3B-Instruct-q4f16_1-MLC','Llama 3.2 · 3B — about 2 GB'],['Qwen2.5-7B-Instruct-q4f16_1-MLC','Qwen 2.5 · 7B — best, about 5 GB, strong computers only']];
   const AI={engine:null,webllm:null,loading:null,model:localStorage.getItem(LS)||MODELS[0][0],busy:false};
   const hasGPU=!!navigator.gpu;
   async function lib(){if(!AI.webllm)AI.webllm=await import('https://esm.run/@mlc-ai/web-llm');return AI.webllm}
   async function loadModel(){if(AI.engine&&AI.engine._id===AI.model)return AI.engine;if(AI.loading)return AI.loading;
-    AI.loading=(async()=>{const w=await lib();let id=AI.model;const list=(w.prebuiltAppConfig&&w.prebuiltAppConfig.model_list||[]).map(m=>m.model_id);if(list.length&&!list.includes(id)){id=list.find(x=>/Qwen2\.5-1\.5B-Instruct-q4f16/.test(x))||list.find(x=>/Instruct.*q4f16/.test(x))||list[0]}
+    AI.loading=(async()=>{const w=await lib();let id=AI.model;const list=(w.prebuiltAppConfig&&w.prebuiltAppConfig.model_list||[]).map(m=>m.model_id);if(list.length&&!list.includes(id)){id=list.find(x=>/Llama-3\.2-1B-Instruct-q4f16/.test(x))||list.find(x=>/Qwen2\.5-1\.5B-Instruct-q4f16/.test(x))||list.find(x=>/Instruct.*q4f16/.test(x))||list[0]}
       bar('Getting the AI ready (first time it downloads, then it stays on this device)…',0);
       if(AI.engine){try{await AI.engine.unload()}catch(e){}}
       const eng=await w.CreateMLCEngine(id,{initProgressCallback:p=>bar((p.text||'Loading AI…').slice(0,140),p.progress||0)},{context_window_size:8192});eng._id=AI.model;AI.engine=eng;bar('',-1);refreshPanel();return eng})();
