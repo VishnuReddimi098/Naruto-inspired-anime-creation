@@ -837,11 +837,14 @@ function show(sc){stopSounds();if(typeof select==='function'&&sel)select(null);i
 ['aTime','aWeather','aMood','aPreset'].forEach(id=>$(id).addEventListener('input',()=>{if(!cur)return;cur.preset=$('aPreset').value;cur.time=$('aTime').value;cur.weather=$('aWeather').value;cur.mood=$('aMood').value;applyAtmos();if(!cur.locOnly)$('sceneSave').textContent='Not saved yet'}));
 
 /* ---------- read a scene ---------- */
+function bgWish(){const e=$('bgHow');return e?e.value.trim().slice(0,300):''}
+try{const v=localStorage.getItem('cstudio-bghow');if(v&&$('bgHow'))$('bgHow').value=v}catch(e){}
+if($('bgHow'))$('bgHow').addEventListener('change',()=>{try{localStorage.setItem('cstudio-bghow',$('bgHow').value)}catch(e){}});
 function buildPrompt(text,photo,adv){
   const locList=Object.keys(locs).map(id=>({id,name:locs[id].name,setting:locs[id].setting,summary:locs[id].summary}));
   const people=(window.studioChars||[]).map(c=>c.name);
   return 'You are the art director and cinematographer for a Telugu comedy series made with simple blocky 3D characters. Read the scene below very carefully: its situation, location, time, weather, mood, characters and actions. Then design the 3D background it needs, using ONLY objects from the catalog.\n\n'+
-  'SCENE:\n"""\n'+(text||'(no scene text)').slice(0,7000)+'\n"""\n\n'+(photo?'A PHOTO OF THE PLACE IS ATTACHED. Rebuild that place as closely as the catalog allows: same kind of place, layout, wall and floor colours, furniture and objects in the same positions, same time of day and weather. If there is no scene text, invent a short title and plan general shots of the place.\n\n':'')+
+  'SCENE:\n"""\n'+(text||'(no scene text)').slice(0,7000)+'\n"""\n\n'+(bgWish()?'THE DIRECTOR SAYS HOW THE BACKGROUND MUST BE (this has top priority; follow it exactly, even over your own ideas): "'+bgWish()+'"\n\n':'')+(photo?'A PHOTO OF THE PLACE IS ATTACHED. Rebuild that place as closely as the catalog allows: same kind of place, layout, wall and floor colours, furniture and objects in the same positions, same time of day and weather. If there is no scene text, invent a short title and plan general shots of the place.\n\n':'')+
   'SAVED LOCATIONS (reuse one when the scene happens in the same place, so the layout stays consistent): '+JSON.stringify(locList)+'\n'+
   'SAVED CHARACTER NAMES (use these exact names when they appear): '+JSON.stringify(people)+'\n\n'+
   'CATALOG (type: notes): '+JSON.stringify(Object.assign({},CAT,...Object.keys(customs).map(id=>({['c_'+id]:customs[id].name+' (custom object, '+customs[id].footprint+')'}))))+'\n\n'+
