@@ -20,7 +20,7 @@ const CAT={
  bed:'7 x 4.5',sofa:'6 x 2.4',chair:'1.8 x 1.8',plastic_chair:'1.8 x 1.8',table:'3.2 x 2.2',dining_table:'6 x 3.6',desk:'4.6 x 2.2',
  cupboard:'3.6 x 1.8, steel almirah',shelf:'4 x 1.2 bookshelf',fridge:'2.6 x 2.4',kitchen_counter:'6 x 2.2 with gas stove',tv:'5 x 1.6 on a stand',
  ceiling_fan:'hangs from ceiling',lamp:'floor lamp, light source',rug:'6 x 4',plant_pot:'1.2 x 1.2',bucket:'small',matka:'clay water pot',
- toilet:'2 x 3',sink:'2 x 1.5',school_bench:'5 x 2.5',computer:'put on a desk at the same x,z',
+ toilet:'2 x 3',toilet_cubicle:'5 x 5 small toilet room: walls on 3 sides, toilet inside, own door at the front (+z); people can hide inside',sink:'2 x 1.5',school_bench:'5 x 2.5',computer:'put on a desk at the same x,z',
  tree:'5 x 5, 12 tall',palm_tree:'coconut tree, 14 tall',bush:'2.4 x 2.4',rock:'2 x 1.6',hills:'40 wide backdrop, place far back',
  house:'12 x 9 village house',building:'12 x 10, 4 floors city building',shop:'7 x 4 tea stall / kirana shop (label = shop name)',temple:'10 x 10 with gopuram',
  road:'120 long, 8 wide, runs left-right (rot 90 = runs front-back)',footpath:'120 long, 3 wide',lamp_post:'street light, light source',electric_pole:'12 tall',
@@ -146,6 +146,9 @@ rug:(g,o)=>{B(g,6,0.06,4,o.color||'#b71c1c',0,0.03,0);B(g,5.2,0.08,3.2,shade(o.c
 plant_pot:g=>{B(g,1.1,1.1,1.1,'#a1563a',0,0.55,0);B(g,1.5,1.4,1.5,'#388e3c',0,1.8,0);B(g,0.9,0.9,0.9,'#43a047',0,2.8,0)},
 bucket:(g,o)=>{cyl(g,0.75,0.6,1.3,o.color||'#2f7de1',0,0.65,0);cyl(g,0.68,0.68,0.05,'#8fd3ff',0,1.22,0)},
 matka:g=>{cyl(g,0.5,0.9,0.9,'#b5562f',0,1.05,0);cyl(g,0.9,0.6,0.7,'#b5562f',0,0.35,0);cyl(g,0.45,0.45,0.25,'#9c4826',0,1.6,0)},
+toilet_cubicle:(g,o)=>{const wc=o.color||'#dfe9ee',T=0.18,H=7.6,pw=0.8;B(g,5,H,T,wc,0,H/2,-2.5);B(g,T,H,5,wc,-2.5,H/2,0);B(g,T,H,5,wc,2.5,H/2,0);B(g,pw,H,T,wc,-2.5+pw/2,H/2,2.5);B(g,pw,H,T,wc,2.5-pw/2,H/2,2.5);B(g,3.4,0.5,T,wc,0,H-0.25,2.5);
+  const t=new THREE.Group();t.position.set(0,0,-1.2);g.add(t);P.toilet(t,o);const h=new THREE.Group();h.position.set(-1.7,0,2.5);g.add(h);B(h,3.4,7,0.14,'#8a5a3a',1.7,3.55,0);B(h,0.22,0.22,0.3,'#d4af37',3,3.6,0.15);const mk2=new THREE.Object3D();mk2.position.set(0,0,2.5);g.add(mk2);
+  let a=0;const wp=new THREE.Vector3();anims.push(dt=>{mk2.getWorldPosition(wp);let near=!!o.open;if(!near&&!o.shut){const DP=window.studioDoorPts,list=[...charRigs.map(r=>r.g.position),...(SV.actors?SV.actors():[]),...(DP&&performance.now()-DP.t<500?DP.pts:[])];for(const p of list)if(Math.hypot(p.x-wp.x,p.z-wp.z)<3){near=true;break}}a+=((near?1.35:0)-a)*Math.min(1,dt*3);h.rotation.y=-a})},
 toilet:g=>{B(g,1.2,1.3,1.4,'#fafafa',0,0.65,0.3);B(g,1.8,0.35,2,'#fafafa',0,1.45,0.4);B(g,2,1.6,0.7,'#fafafa',0,2.2,-0.8)},
 sink:g=>{B(g,0.6,2.6,0.6,'#fafafa',0,1.3,-0.3);B(g,2.2,0.6,1.5,'#fafafa',0,2.9,0);B(g,0.15,0.6,0.15,'#b0b6bf',0,3.4,-0.5)},
 school_bench:(g,o)=>{const c=o.color||'#8d6e63';B(g,5,0.2,1.2,c,0,2.8,-0.6);B(g,5,0.2,1,c,0,1.6,0.7);[-2.3,2.3].forEach(x=>{B(g,0.2,2.8,0.2,'#555',x,1.4,-0.6);B(g,0.2,1.6,0.2,'#555',x,0.8,0.7)})},
