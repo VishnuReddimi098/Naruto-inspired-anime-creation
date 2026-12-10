@@ -9,6 +9,11 @@ A 3D Telugu comedy video maker in the browser (three.js r128).
 
 Open `index.html` to start.
 
-Note: this was built as a Claude artifact. Saving (characters, places, scenes) uses the artifact's
-`db` storage and the AI buttons use the artifact's AI. Outside claude.ai these two parts need a
-replacement (for example browser storage) to work.
+## Runs on your own device
+
+- **Saving:** everything (characters, places, scenes) is saved on your device in the browser (IndexedDB). Use **⚙️ App → Save a backup file** to keep a copy or move it to another device.
+- **AI:** the AI runs on your device with [WebLLM](https://github.com/mlc-ai/web-llm) (WebGPU). No server and no account. The model downloads once (about 1 GB for the recommended model) and is then kept on the device. Pick the model in **⚙️ App**.
+- **Needs:** a browser with WebGPU — recent Chrome or Edge on a computer, or Chrome on a newer Android phone. Without WebGPU everything works except the AI buttons.
+- **Install:** open the site and choose "Install app" / "Add to Home screen". After the first visit it opens offline.
+
+`local-runtime.js` provides this. Inside claude.ai it switches itself off and the claude.ai runtime is used.
