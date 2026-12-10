@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comedy Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful toy-maker's workshop for a Telugu comedy channel
+   IDEA: a toy-shop shelf of blocky characters, one on the turntable
+   PICTURE: the live 3D character spinning, the shelf of saved characters above it
+   COLOUR and TYPE: deep indigo, gold, cyan; Lilita One titles, Nunito text
+   LAYOUT: shelf, then stage beside the editor; stacks on a phone */
+:root{color-scheme:dark;--bg:#14104a;--panel:#1f1a63;--line:#ffffff1f;--ink:#f4f2ff;--soft:#c9c4f2;--gold:#ffcf33;--cyan:#2de2e6;--pink:#ff5aa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--cyan);background:transparent;font-weight:800;cursor:pointer}
+button.solid{background:var(--gold);border-color:var(--gold);color:#1a1440}
+button.warn{border-color:#ff7b7b;color:#ffb3b3}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.routebar{margin-top:8px;padding:8px;border:2px solid #4dd0ff;border-radius:12px;background:#12305a;display:flex;flex-direction:column;gap:6px}.routebar:empty{display:none}.routebar .row{flex-wrap:wrap;gap:6px}.routebar input[type=range]{width:100%}
+.cinebox{margin-top:12px;padding:12px;border:2px solid #ffcf33;border-radius:16px;background:#221a5c}
+.cinebox h3{margin:0 0 4px}.cinebox h4{margin:14px 0 6px}
+.cinebig{width:100%;font-size:1.15rem;padding:14px!important;margin:8px 0}
+.cinesecs{display:flex;gap:10px;flex-wrap:wrap}.cinesecs label{flex:1 1 140px}
+.cineread{background:#2c2378;border-radius:12px;padding:10px;margin:8px 0;white-space:pre-line}.cineread ul{margin:4px 0 0 18px;padding:0;white-space:normal}
+.cinelist{display:flex;flex-direction:column;gap:8px}
+.cinehead{font-weight:700;color:#ffcf33;margin-top:8px}
+.cinecard{background:#2c2378;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.cinecard.op{border-left:4px solid #59d98e}
+.cinetop{display:flex;justify-content:space-between;align-items:center}
+.cinerow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cinerow select,.cinerow label{flex:1 1 130px;min-width:0}
+.cinecard input[type=text]{width:100%}
+
+.facegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:8px}
+.facetile{border-radius:12px!important;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 3px!important;min-height:0!important;text-align:center}
+.facetile .fimg{width:68px;height:68px;border-radius:10px;background:#2c2378;overflow:hidden;display:block}
+.facetile .fimg img{width:100%;height:100%;display:block}
+.facetile b{color:#fff;font-size:12px;line-height:1.2}
+.facetile.on{outline:3px solid #ffcf33;background:#2c2378}
+.facerow{flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+header.wrap{padding-top:20px;padding-bottom:6px}
+h1{margin:0;font:400 clamp(36px,7vw,52px)/1.05 "Lilita One",sans-serif;color:var(--gold);text-shadow:0 4px 0 #6b2a8f}
+.sub{margin:4px 0 0;color:var(--soft);font-weight:700}
+.shelf{display:flex;gap:10px;overflow-x:auto;padding:12px 2px 14px;scroll-snap-type:x mandatory}
+.chip{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 16px 6px 6px;border-radius:16px;border:2px solid var(--line);background:var(--panel);text-align:left}
+.chip[aria-pressed=true]{border-color:var(--gold)}
+.chip .av{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font:400 22px "Lilita One";color:#1a1440;overflow:hidden}
+.chip .av img{width:100%;height:100%;object-fit:cover}
+.chip b{display:block;line-height:1.1}.chip small{color:var(--soft);font-weight:700}
+.chip.new{border-style:dashed;border-color:var(--cyan);padding:6px 18px}
+.state{color:var(--soft);font-size:14px;margin:0}
+</style>
+<style>
+.tabs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.tabs a{min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;border:2px solid var(--line);color:var(--ink);text-decoration:none;font-weight:800}
+.tabs a[aria-current=page]{background:var(--gold);border-color:var(--gold);color:#1a1440}
+</style>
+<header class="wrap">
+  <h1>Comedy Studio</h1>
+  <p class="sub">Build your characters, scenes and shot-by-shot direction in blocky 3D, all saved for your videos.</p>
+  <nav class="tabs" aria-label="Steps"><a href="#characters" id="navChars">1. Characters</a><a href="#smooth" id="navSmooth">1.1 Smooth Characters</a><a href="#scenes" id="navScenes">2. Scenes</a><a href="#direction" id="navDir">3. Direction</a></nav>
+</header>
+<section id="tabChars">
+<div class="wrap">
+  <div class="smoothhead"><h2>1.1 Smooth Characters</h2><p class="state">Round, soft cartoon characters with big eyes, messy hair and real fingers. Make your own with <b>+ New smooth character</b>, or add a ready-made one below. They work in Scenes and Direction like all your characters.</p>
+    <div class="presetgrid" id="presetGrid" aria-label="Ready-made smooth characters"></div><p class="state small" id="presetMsg" aria-live="polite"></p></div>
+  <div class="shelf" id="shelf" aria-label="Saved characters"></div>
+  <p class="state" id="dbState">Loading your characters…</p>
+</div>
+
+<style>
+.main{display:flex;flex-wrap:wrap;gap:18px;padding-top:8px;padding-bottom:48px}
+.stagecol{flex:1 1 420px;display:flex;flex-direction:column;gap:10px;position:sticky;top:10px;align-self:flex-start;z-index:2}
+@media(max-width:860px){
+  .stagecol{display:contents}
+  .stagecol>.stage{position:sticky;top:0;z-index:3;flex:1 1 100%;height:clamp(190px,30vh,280px);box-shadow:0 10px 16px -8px #000c}
+  .stagecol>:not(.stage){flex:1 1 100%}
+  .stagecol .row{gap:8px}.stagecol .row .state{display:none}
+  .stagecol button{min-height:40px;padding:0 12px;font-size:15px}
+  .stagecol .tag{font-size:15px;padding:4px 10px;left:8px;top:8px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+.stage{position:relative;height:clamp(360px,62vh,600px);border-radius:22px;overflow:hidden;cursor:grab;touch-action:pan-y;background:radial-gradient(circle at 50% 30%,#3b2fb0,#1c1660 60%,#100c38)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:14px;top:12px;background:#0d0a2ccc;padding:6px 12px;border-radius:10px;font:400 22px "Lilita One";color:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.editor{flex:1 1 380px;display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--panel);border-radius:18px;padding:16px 18px}
+.panel h2{margin:0 0 10px;font:400 24px/1.1 "Lilita One",sans-serif;color:var(--cyan)}
+.panel p{margin:0 0 10px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+@media(max-width:420px){.grid{grid-template-columns:minmax(0,1fr)}}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:800;color:var(--soft)}
+select,input[type=text],textarea{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:#14104a}
+textarea{min-height:96px;resize:vertical}
+.colorrow{display:flex;gap:8px;align-items:center}
+input[type=color]{width:52px;height:44px;border:2px solid var(--line);border-radius:12px;background:#14104a;padding:3px}
+.pick{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.thumb{width:96px;height:96px;border-radius:14px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--soft);font-size:13px;overflow:hidden;text-align:center}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.file{position:relative;overflow:hidden;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--cyan);font-weight:800;cursor:pointer}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.msg{margin:8px 0 0;font-weight:700;color:var(--gold);min-height:1.5em}
+.savebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+</style>
+<main class="wrap main">
+  <div class="stagecol">
+    <div class="stage" id="stage" aria-label="3D preview of the character, drag to spin">
+      <div class="tag" id="tagName">New character</div>
+    </div>
+    <div class="row">
+      <button id="spinBtn" aria-pressed="true">Spin 360°: on</button>
+      <button id="frontBtn">Face front</button>
+      <span class="facepick" role="group" aria-label="Face style"><button id="face3d" aria-pressed="true">🙂 3D face</button><button id="faceInk" aria-pressed="false">✏️ Drawn face</button></span>
+      <span class="state">Drag the character to turn it.</span>
+    </div>
+    <section class="panel" id="exprBox">
+      <h2>😀 20 drawn-face expressions</h2>
+      <p class="state" id="exprHint" aria-live="polite"></p>
+      <div class="row" id="exprK" role="group" aria-label="How strong"><button data-k="subtle" aria-pressed="false">Subtle</button><button data-k="medium" aria-pressed="true">Medium</button><button data-k="strong" aria-pressed="false">Strong</button><button id="exprReset">↺ Reset face</button><button id="exprInk" hidden>✏️ Use drawn face</button></div>
+      <div class="facegrid" id="exprGrid"></div>
+    </section>
+  </div>
+
+  <div class="editor">
+    <section class="panel" id="fromPic">
+      <h2>1. Make from a picture</h2>
+      <p>Upload a photo or cartoon. The studio reads the look and builds a blocky character inspired by it. Then fix anything below.</p>
+      <div class="pick">
+        <div class="thumb" id="thumb">No picture</div>
+        <div class="row">
+          <label class="file">Upload picture<input type="file" id="file" accept="image/*"></label>
+          <button class="solid" id="readBtn" disabled>Create from picture</button>
+        </div>
+      </div>
+      <p class="msg" id="picMsg" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+      <h2>2. Look</h2>
+      <div class="grid" id="lookGrid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>3. Name and personality</h2>
+      <div class="grid">
+        <label class="f">Name<input type="text" id="fName" placeholder="e.g. Madhu" maxlength="40"></label>
+        <label class="f">Role<input type="text" id="fRole" placeholder="e.g. village uncle, maths teacher" maxlength="60"></label>
+      </div>
+      <label class="f" style="margin-top:10px">About them<textarea id="fAbout" placeholder="Who are they? How do they behave?" maxlength="600"></textarea></label>
+      <label class="f" style="margin-top:10px">Catchphrases (one per line, Telugu or English)<textarea id="fLines" placeholder="నమస్కారం! నా పేరు మధు!" maxlength="1200"></textarea></label>
+    </section>
+
+    <div class="savebar">
+      <button class="solid" id="saveBtn">Save character</button>
+      <button class="warn" id="delBtn">Delete</button>
+      <button id="sheetBtn">🖼 Download character sheet</button>
+      <span class="state" id="saveMsg" aria-live="polite"></span>
+    </div>
+  </div>
+</main>
+</section>
+
+<section id="tabScenes" hidden>
+<style>
+.shots{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.shots button{flex:none;min-height:40px;font-size:15px}
+.shots button[aria-pressed=true]{background:var(--cyan);color:#10103a}
+.reel{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);aspect-ratio:9/16;max-width:100%;border:2px solid var(--gold);box-shadow:0 0 0 3000px #000000a0;pointer-events:none}
+dl.an{margin:0;display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:8px 14px}
+dl.an dt{font-weight:800;color:var(--soft)}dl.an dd{margin:0}dl.an ul{margin:0;padding-left:1.1em}
+@media(max-width:520px){dl.an{grid-template-columns:minmax(0,1fr)}dl.an dd{margin-bottom:6px}}
+#locList{display:flex;flex-wrap:wrap;gap:8px}
+#sceneText{min-height:180px}
+.editbar[hidden]{display:none}
+.editbar{background:var(--panel);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.mini{margin:14px 0 8px;font:400 18px "Lilita One",sans-serif;color:var(--soft)}
+.ticks{display:flex;flex-wrap:wrap;gap:8px}
+.tick{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:999px;border:2px solid var(--line);font-weight:700;cursor:pointer}
+.tick input{width:18px;height:18px;accent-color:#ffcf33}
+ol.story{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px}
+ol.story li{display:flex;align-items:center;gap:8px}ol.story .st{flex:1;font-weight:700}
+span.pill{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:#14104a;border:1px solid var(--line);font-weight:700;font-size:14px}
+ol.story button{min-height:40px;min-width:44px;padding:0 10px}
+</style>
+<div class="wrap">
+  <div class="shelf" id="sceneShelf" aria-label="Saved scenes"></div>
+  <p class="state" id="sceneState">Loading saved scenes…</p>
+</div>
+<main class="wrap main">
+  <div class="stagecol">
+    <div class="stage" id="sStage" aria-label="3D scene background, drag to look around">
+      <div class="tag" id="sTag">Paste a scene to build its background</div>
+      <div class="reel" id="reelFrame" hidden></div>
+    </div>
+    <div class="row"><button class="solid" id="playShots" aria-pressed="false">▶ Play all shots</button></div>
+    <div class="shots" id="shots" aria-label="Camera shots"></div>
+    <div class="row"><button id="reelBtn" aria-pressed="false">Reel frame 9:16: off</button><button id="editBtn" aria-pressed="false">Edit layout: off</button><span class="state">Drag to look around, scroll to zoom.</span></div>
+    <div class="editbar" id="editBar" hidden>
+      <p class="state" id="selName">Tap an object or character to select it, then drag it on the floor.</p>
+      <div class="row"><button id="rotBtn" disabled>Rotate 45°</button><button id="moveObj" hidden>Drives past: off</button><button class="warn" id="delObj" disabled>Remove</button></div>
+      <div class="row"><label class="f" style="flex:1 1 160px">Add object<select id="addType"></select></label><button class="solid" id="addObj" style="align-self:flex-end">Add</button></div>
+      <div class="row" id="lblRow" hidden><label class="f" style="flex:1 1 180px">✏️ Board text (Telugu or English)<input type="text" id="lblIn" maxlength="40" placeholder="e.g. Sri Venkateswara Tiffins"></label></div>
+      <div class="row"><button id="bigObj" disabled>➕ Bigger</button><button id="smallObj" disabled>➖ Smaller</button></div>
+      <p class="state small" id="ovWarn" aria-live="polite"></p>
+      <p class="state small">Tip: drag to move (it snaps neatly). With two fingers on a selected thing: pinch to resize, twist to turn.</p>
+      <div class="row"><button id="manyOn" aria-pressed="false">☐ Select many: off</button><button id="manyCopy" disabled>📋 Copy</button><button class="warn" id="manyDel" disabled>Remove all</button></div>
+      <p class="state small" id="manyInfo" aria-live="polite"></p>
+      <div class="row"><label class="f" style="flex:1 1 160px">Set name<input type="text" id="setName" maxlength="30" placeholder="e.g. My classroom desks"></label><button id="setSave" disabled style="align-self:flex-end">⭐ Save as my set</button></div>
+      <p class="state small" id="setMsg" aria-live="polite"></p>
+      <p class="state">Moving furniture changes this place in every scene. Moving characters changes only this scene.</p>
+    </div>
+    <details class="acting placelook" id="placeLook"><summary>🏠 Place look &amp; tools</summary>
+      <div class="row"><label class="f" id="plFloorL">Floor<select id="plFloor"></select></label><label class="f" id="plGroundL">Ground<select id="plGround"></select></label></div>
+      <div class="row" id="plWallRow"><label class="f">Wall colour<input type="color" id="plWallC" value="#e8dcc4"></label><label class="f">Wall style<select id="plWallS"><option value="paint">Paint</option><option value="wallpaper">Wallpaper</option><option value="brick">Old brick</option><option value="old">Old stained paint</option><option value="half_tiles">Half tiles (kitchen / bathroom)</option></select></label></div>
+      <label class="f">🕒 Time of day — slide<input type="range" id="plTime" min="0" max="3" step="1" value="1"></label><p class="state small" id="plTimeL" aria-live="polite"></p>
+      <div class="row" id="plRoomRow"><button id="plRoom2">🚪 Two rooms with a door</button><button id="plRoomL">⬛ L-shaped room</button><button id="plStairs">🪜 Stairs to upstairs</button></div>
+      <div class="row"><button id="plWalk" aria-pressed="false">🚶 Walk inside</button></div>
+      <div class="walkpad" id="plPad" hidden><span></span><button data-w="f" aria-label="Walk forward">▲</button><span></span><button data-w="l" aria-label="Turn left">◀</button><button data-w="b" aria-label="Walk back">▼</button><button data-w="r" aria-label="Turn right">▶</button></div>
+      <h4 style="margin:12px 0 6px">⭐ My sets</h4><p class="state small">In Edit layout, turn on "Select many", tap things, then "Save as my set". Tap a set here to add it.</p><div id="plSets" class="row"></div>
+    </details>
+  </div>
+  <div class="editor">
+    <section class="panel">
+      <h2>1. Paste your scene</h2>
+      <p>Paste the whole scene: place, time, what happens, who does what. Telugu or English is fine.</p>
+      <label class="f">Scene<textarea id="sceneText" placeholder="Example: Evening. Madhu's house, the hall. Madhu sits on the sofa watching TV with a cup of tea. His wife comes in from the kitchen, angry about the electricity bill…"></textarea></label>
+      <div class="row" style="margin-top:10px"><button class="solid" id="readScene">Read scene and build background</button></div>
+      <h3 class="mini">Or start from a ready-made place</h3>
+      <div class="row quick"><button data-quick="classroom">🏫 Classroom</button><button data-quick="bathroom">🚿 Bathroom</button><button data-quick="kitchen">🍳 Kitchen</button><button data-quick="office">💼 Office</button><button data-quick="hall">🛋 House hall</button><button data-quick="street">🛺 Street</button><button data-quick="temple">🛕 Temple</button><button data-quick="hospital">🏥 Hospital</button><button data-quick="busstop">🚏 Bus stop</button><button data-quick="village">🏡 Village house</button><button data-quick="police">👮 Police station</button><button data-quick="canteen">🍛 College canteen</button><button data-quick="hostel">🛏 Hostel room</button><button data-quick="railway">🚉 Railway station</button><button data-quick="cinema">🎬 Cinema hall</button><button data-quick="pandal">💐 Wedding pandal</button><button data-quick="autostand">🛺 Auto stand</button><button data-quick="irani">☕ Irani cafe</button></div>
+      <h3 class="mini">Or build the place from a photo</h3>
+      <div class="pick"><div class="thumb" id="placeThumb">No photo</div><div class="row"><label class="file">Upload photo<input type="file" id="placeFile" accept="image/*"></label><button id="photoBtn" disabled>Build from photo</button></div></div>
+      <p class="state">Any scene text above is used too.</p>
+      <p class="msg" id="sceneMsg" aria-live="polite"></p>
+    </section>
+    <section class="panel" id="analysis" hidden>
+      <h2>2. What I understood</h2>
+      <dl class="an" id="anList"></dl>
+      <p class="state" id="missingChars" style="margin-top:10px"></p>
+    </section>
+    <section class="panel">
+      <h2>3. Atmosphere</h2>
+      <div class="grid">
+        <label class="f">Time<select id="aTime"><option value="morning">Morning</option><option value="noon">Noon</option><option value="evening">Evening</option><option value="night">Night</option></select></label>
+        <label class="f">Weather<select id="aWeather"><option value="clear">Clear</option><option value="cloudy">Cloudy</option><option value="rain">Rain</option><option value="fog">Fog</option></select></label>
+        <label class="f">Special lighting<select id="aPreset"><option value="none">None</option><option value="golden_hour">Golden hour</option><option value="power_cut">Power cut (candle)</option><option value="tv_light">TV light only</option><option value="festival_lights">Festival lights</option><option value="horror">Horror</option></select></label>
+        <label class="f">Mood<select id="aMood"><option value="happy">Happy</option><option value="funny">Funny</option><option value="calm">Calm</option><option value="romantic">Romantic</option><option value="sad">Sad</option><option value="tense">Tense</option><option value="scary">Scary</option></select></label>
+      </div>
+      <h3 class="mini">Sound mood</h3>
+      <div class="ticks" id="soundList"></div>
+      <div class="row" style="margin-top:10px"><button id="soundBtn" aria-pressed="false">▶ Play sound mood</button><span class="state" id="soundMsg"></span></div>
+    </section>
+    <section class="panel">
+      <h2>Story order</h2>
+      <p>Your saved scenes in order. Use the arrows to move a scene earlier or later.</p>
+      <ol class="story" id="storyList"></ol>
+    </section>
+    <section class="panel">
+      <h2>Saved places</h2>
+      <p>Each place keeps the same layout, colours and objects every time it appears in a new scene.</p>
+      <div id="locList"></div>
+      <div id="placeTools" hidden style="margin-top:12px">
+        <label class="f">Place name<input type="text" id="placeName" maxlength="60"></label>
+        <div class="row" style="margin-top:8px"><button id="copyPlace">Make a copy</button><span class="state">Use a copy for a changed version, e.g. the same house during Diwali.</span></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Make a new object</h2>
+      <p>Need something that isn't in the list? Describe it and the studio builds it. Then scenes can use it too.</p>
+      <label class="f">Describe the object<input type="text" id="objDesc" maxlength="300" placeholder="e.g. a hospital heart monitor on a trolley"></label>
+      <div class="row" style="margin-top:10px"><button class="solid" id="makeObj">Create object</button></div>
+      <p class="msg" id="objMsg" aria-live="polite"></p>
+      <div class="ticks" id="customList"></div>
+    </section>
+    <div class="savebar">
+      <button class="solid" id="saveScene" disabled>Save scene</button>
+      <button class="warn" id="delScene" disabled>Delete scene</button>
+      <span class="state" id="sceneSave" aria-live="polite"></span>
+    </div>
+  </div>
+</main>
+</section>
+<section id="tabDirection" hidden>
+<style>
+.cap{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:calc(100% - 24px);background:#0d0a2ccc;color:#fff;padding:6px 14px;border-radius:10px;font-weight:700;text-align:center;font-size:15px;pointer-events:none}
+.cap,.cap:empty{display:none}
+ol.lines{margin:0;padding-left:1.6em;display:flex;flex-direction:column;gap:6px}
+ol.lines li{line-height:1.45}
+.ltag{display:inline-block;margin-right:8px;padding:1px 10px;border-radius:999px;font-size:13px;font-weight:800;background:#2de2e6;color:#10103a}
+.ltag.action{background:#c9c4f2}
+details.shotcard{background:#14104a;border:2px solid var(--line);border-radius:14px;margin-bottom:10px}
+details.shotcard.on{border-color:var(--gold)}
+details.shotcard summary{cursor:pointer;padding:12px 14px;display:flex;flex-direction:column;gap:2px;list-style:none;min-height:44px}
+details.shotcard summary::-webkit-details-marker{display:none}
+details.shotcard summary b{color:var(--gold)}details.shotcard summary span{color:var(--soft);font-size:15px}
+.shotbody{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+.shotbody h4{margin:6px 0 0;font:400 17px "Lilita One",sans-serif;color:var(--cyan)}
+textarea.lite{min-height:60px;font-size:15px}
+.brow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
+@media(max-width:520px){.brow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.brow b{grid-column:1/-1}}
+.navrow[hidden]{display:none}
+.lctl{display:flex;gap:10px;align-items:flex-end;margin-top:8px;flex-wrap:wrap}
+.lcam{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+@media(max-width:520px){.lcam{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lcam label:last-child{grid-column:1/-1}}
+.lcam select{font-size:15px;min-height:40px;padding:6px 8px}
+.lctl .tbox{flex:0 1 150px}.lctl .tbox input{text-align:center;font-weight:800}
+.runbtn{background:#ff5aa8;border-color:#ff5aa8;color:#fff;min-width:96px}
+.resbox{margin-top:10px;background:#14104a;border:2px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.resbox.on{border-color:var(--gold)}
+.restop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.restop b{color:var(--gold)}
+.resbox h4{margin:4px 0 0;font:400 17px "Lilita One",sans-serif;color:var(--cyan)}
+.resbox .idea{margin:0;font-weight:700;color:var(--ink)}
+ol.cuts{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}ol.cuts b{color:var(--gold)}ol.cuts span{color:var(--soft)}
+.resbox .why{color:var(--soft);font-size:14px;font-style:italic}
+ul.beats{margin:0;padding-left:1.2em;color:var(--soft)}
+dl.plan{margin:0;display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:6px 12px}
+dl.plan dt{font-weight:800;color:var(--soft);font-size:14px}dl.plan dd{margin:0}
+@media(max-width:520px){dl.plan{grid-template-columns:minmax(0,1fr)}dl.plan dd{margin-bottom:6px}}
+.resbox div.f b{color:var(--ink);font-size:16px}
+.cambox{margin-top:10px;background:#14104a;border:2px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.airow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.airow label{flex:0 1 140px}.airow input{text-align:center;font-weight:800;min-height:40px}
+.cambox.on{border-color:var(--gold)}.camtitle{color:var(--gold)}
+.tlbar{position:relative;height:58px;background:#0d0a2c;border-radius:10px;overflow:hidden}
+.tlbar .tick2{position:absolute;bottom:2px;font-size:11px;color:#8c86c4;transform:translateX(2px)}
+.tlbar .tick2::before{content:"";position:absolute;left:-2px;bottom:14px;width:1px;height:40px;background:#ffffff1a}
+.tlbar .seg{position:absolute;top:6px;height:30px;min-height:30px;padding:0 6px;border-radius:7px;border:1px solid #0d0a2c;color:#10103a;font-size:12px;font-weight:800;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.tlrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;padding:10px;border-radius:10px;background:#1f1a63}
+.tlrow label.f{flex:1 1 96px;min-width:96px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.tlrow label.f:nth-of-type(3),.tlrow label.f:nth-of-type(4){flex:1 1 100%}
+.tlrow label.f select,.tlrow label.f input{width:100%;box-sizing:border-box}
+.tlrow label.tick{flex:0 0 auto;align-self:center}
+.tlrow button{flex:0 0 auto}
+.tlrow p.state{flex:1 1 100%;margin:0;font-size:13px}
+.tlrow .tlno{flex:0 0 100%;text-align:left!important;align-self:center;font:400 20px "Lilita One";color:var(--gold);text-align:center}
+.tlrow input,.tlrow select{min-height:40px;font-size:15px;padding:6px 8px}
+.tlrow button{min-height:40px;padding:0 10px;font-size:14px}
+.tick.tiny{min-height:40px;padding:0 8px;font-size:13px}
+.tlerr{background:#3a1030;border:1px solid #ff7b7b;border-radius:10px;padding:8px 10px;color:#ffc2c2;font-weight:700;font-size:14px;display:flex;flex-direction:column;gap:4px}
+details.olddir{margin-top:8px}details.olddir summary{cursor:pointer;color:var(--soft);font-weight:700;min-height:40px;display:flex;align-items:center}
+button.playshot{margin:8px 0 6px;min-height:40px;font-size:15px}
+ol.lines li{padding-bottom:10px;border-bottom:1px solid var(--line)}
+.navrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stage.rec{position:fixed!important;top:50%!important;left:50%;transform:translate(-50%,-50%);height:min(86vh,150vw)!important;width:auto!important;aspect-ratio:9/16;z-index:61;flex:none!important;border-radius:0}
+.recback{position:fixed;inset:0;background:#000e;z-index:60;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px}
+.recstop{position:relative;z-index:62}
+a.dl{display:inline-block;margin-left:6px;padding:6px 12px;border-radius:12px;background:#ffcf33;color:#1b1446;font-weight:800;text-decoration:none}
+img.thumb{display:block;margin-top:4px;width:60px;height:auto;border-radius:6px;border:1px solid #fff4;cursor:pointer;align-self:center}
+details.acting{margin-top:10px;border-top:1px dashed #fff3;padding-top:8px}
+details.acting summary{cursor:pointer;font-weight:800}
+.actrow{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px}
+.actrow>b{flex:1 1 100%;font-size:.9rem}
+.actrow label.f{flex:1 1 30%;min-width:100px}
+.warnline{color:#ffcf33;margin:4px 0}.okline{color:#7ee787;margin:4px 0}
+.fsbtn{position:absolute;top:10px;right:10px;z-index:8;width:42px;height:42px;border-radius:12px;border:1px solid #fff5;background:#0009;color:#fff;font-size:1.25rem;line-height:1;padding:0;cursor:pointer}
+.stage.fs{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;z-index:80!important;border-radius:0!important;flex:none!important}
+.stage.fs .fsbtn{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
+.fsbar{display:none}
+.stage.fs .fsbar{display:flex;position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);gap:10px;z-index:8}
+.fsbar button{padding:10px 18px;border-radius:14px;border:1px solid #fff5;background:#000a;color:#fff;font-weight:800;font-size:1rem}
+body.fsopen{overflow:hidden}
+.lineauto{width:100%;min-height:48px;margin-top:12px;font-size:16px;background:linear-gradient(90deg,#ffcf33,#ff8a3d);color:#1a1440}
+body.simple3 #linesPanel>p:first-of-type,body.simple3 #aiAll,body.simple3 #aiAct,body.simple3 #dCheck,body.simple3 #dCheckMsg,body.simple3 .allopt,body.simple3 #aiAllMsg,
+body.simple3 label:has(#dClear),body.simple3 label:has(#dStyle),body.simple3 label:has(#dLook),body.simple3 label:has(#dBlur),body.simple3 #dCost,
+body.simple3 .cambox>*:not(details.acting):not(.simplebar):not(.camnote),body.simple3 .cambox details.acting>summary,body.simple3 .cambox details.acting>p.state:first-of-type,body.simple3 #dLines .olddir{display:none!important}
+body.simple3 .cambox details.acting{margin-top:0;border-top:0;padding-top:0}.showall{margin:2px 0 10px}
+.simplebar{display:none;flex-wrap:wrap;gap:8px;margin-bottom:10px}body.simple3 .cambox>.simplebar{display:flex}.simplebar p{flex:1 1 100%;margin:0}.lineauto2{background:linear-gradient(90deg,#ffcf33,#ff8a3d);color:#1a1440;border:0}
+.samebtn{align-self:flex-end;min-height:44px;font-size:14px}
+.strip3{display:none!important;gap:4px;align-items:stretch;margin:4px 0 12px;flex-wrap:wrap}.sblk{flex-basis:0;min-width:38px;min-height:46px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;background:#2a2378;border:2px solid #fff2;line-height:1.1}.sblk small{font-size:11px;opacity:.8}.sblk.on{border-color:#ffcf33;background:#ffcf3326}.stot{flex:1 1 100%;font-size:12px;opacity:.75}
+.mapbox{margin-bottom:12px}.mapbox.mapfull{position:fixed;inset:0;z-index:60;margin:0;padding:12px;background:#140f3a;overflow:auto;border:0}.minimap{position:absolute!important;top:44px!important;left:8px!important;right:auto!important;bottom:auto!important;width:120px!important;height:90px!important;border-radius:10px;border:1px solid #fff4;z-index:4;pointer-events:none}.maptools{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.mchip{min-height:40px;padding:0 12px;border-radius:999px;font-size:14px}.mchip.on{background:#ffcf33;color:#1a1440;border-color:#ffcf33}.mapline{display:flex;flex-direction:column;gap:2px}.mapline input{width:100%}.maptip{margin:4px 0}.mapcv{display:block;margin:8px 0;border-radius:12px;max-width:100%}
+.qrow{align-items:flex-end;gap:10px;margin-bottom:6px}.qrow label.f{flex:1 1 130px}.probmsg ul{margin:6px 0 10px;padding-left:20px}.probmsg li{margin:3px 0}
+.linepic{width:96px;height:auto;border-radius:10px;border:2px solid #fff3;cursor:pointer}.simplebar{align-items:center}
+.persbox{margin-bottom:10px}.manylines{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.manylines label{display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:#ffffff12;font-size:14px}.persgrid{display:flex;flex-wrap:wrap;gap:8px}.persgrid label.f{flex:1 1 140px}
+.pacebox{margin:6px 0;max-width:360px}.slowtick,.cardbox,.joinbox{margin:4px 0 8px}#dJoinList{display:flex;flex-direction:column;gap:4px;margin:6px 0}.cardbox input[type=text]{width:100%}
+.scrub{position:absolute;left:10px;right:58px;bottom:8px;z-index:4;display:flex;align-items:center;gap:8px;background:#0d0a2ccc;border-radius:999px;padding:4px 12px}.scrub input{flex:1;min-height:30px}.scrub span{font:700 12px sans-serif;color:#ffcf33;min-width:42px;text-align:right}.stage.rec .scrub{display:none}
+.gagsel{flex:1 1 180px;min-height:44px}.verbox{flex:1 1 100%;margin-top:8px;padding:10px;border-radius:12px;background:#ffffff10;max-height:260px;overflow:auto}.verbox .vrow{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #fff2}
+.camnote{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;padding:10px;border-radius:12px;background:#ffcf3312;border:1px dashed #ffcf3366}.camnote textarea{width:100%;box-sizing:border-box;min-height:58px;font-size:15px}body.simple3 .cambox>.camnote{display:flex!important}
+.shotpick{border-radius:12px!important;flex:1 1 180px;display:flex;align-items:center;gap:8px;min-height:52px;text-align:left;padding:6px 8px;color:#ffcf33}.shotpick span{display:flex;flex-direction:column;flex:1;color:#fff}.shotpick b{font-size:14px}.shotpick small{font-size:12px;opacity:.75;font-weight:400}.shotpick i{font-style:normal;color:#ffcf33}
+.ms2 select{flex:1 1 140px;min-height:42px;font-size:14px}.shotpanel{border:1px solid #ffcf3366;border-radius:12px;padding:8px;background:#1b1550}.shotpanel h5{margin:10px 2px 6px;font-size:13px;color:#ffcf33}.shotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}
+.shottile{border-radius:12px!important;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;min-height:96px;color:#ffcf33;text-align:center}.shottile b{color:#fff;font-size:12px;line-height:1.2}.shottile small{color:#fff;opacity:.7;font-size:10.5px;line-height:1.2;font-weight:400}.shottile.on{outline:2px solid #ffcf33;background:#2c2378}.shottile.trying{outline:3px solid #2de2e6}.shotpanel>button{margin-top:8px;width:100%}
+.reelbox{margin-top:12px;padding:12px;border:2px solid #ffcf33;border-radius:14px;background:#221a5e}.reelbtn{width:100%;min-height:64px;margin-top:10px;font-size:18px;display:flex;flex-direction:column;align-items:center}.reelbtn small{font-size:12px;font-weight:400;opacity:.85}.reelsteps{margin:10px 0 0;padding-left:4px;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.placelook{margin-top:10px}.walkpad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin-top:8px}.walkpad button{min-height:56px;font-size:22px}.setchip{display:inline-flex;gap:4px}
+.mapfull .plantop{position:sticky;top:-12px;z-index:3;background:#140f3a;padding:6px 0}
+.lineplan{margin-top:10px;border:2px solid #2de2e6;border-radius:12px;padding:8px;width:100%}.lineplan>summary{font-weight:700;cursor:pointer;min-height:40px;display:flex;align-items:center;color:#2de2e6}.lineplan.mapfull{border:0}
+.camtime{margin:10px 0;padding:10px;border:2px solid #ffcf33;border-radius:12px}.camtime .row{align-items:flex-end}.camtime input{width:90px;min-height:44px;font-size:16px}.seqtime{display:inline-flex;gap:4px;align-items:center}.seqtime input{width:64px;min-height:40px}
+.camset{margin-top:10px;padding:10px;border:1px solid #ffcf3355;border-radius:12px}.camset select{flex:1 1 150px;min-height:42px}.camset input[type=range]{width:100%}.planprev{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.planprev img{width:min(100%,360px);border-radius:10px;border:2px solid #ffcf33;background:#000;aspect-ratio:16/10;object-fit:cover}.planprev .state{flex:1 1 160px;display:flex;flex-direction:column;gap:4px}
+.shotseq{margin-top:12px}.seqrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #ffffff1a}.seqrow select{flex:1 1 150px;min-height:40px}.seqrow input[type=number]{width:64px;min-height:40px}.seqrow input[type=text]{flex:1 1 160px;min-height:40px}.planrules{margin:8px 0;padding-left:18px;font-size:14px}.planai{margin-top:12px;padding:10px;border:1px dashed #2de2e6;border-radius:12px}.planai-sugg .row{align-items:center}
+.smoothhead{display:none;margin:6px 0 12px}body.smoothmode .smoothhead{display:block}.smoothhead h2{margin:4px 0}.presetgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.pcard{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border:1px solid #ffffff22;border-radius:14px;background:#221a5e;text-align:center}.pcard img{width:120px;height:150px;object-fit:cover;border-radius:10px;background:#2c2378}.pcard b{font-size:15px}.pcard small{opacity:.8;font-size:12px;min-height:30px}.pcard button{width:100%;min-height:40px}
+body.smoothmode #l_style{pointer-events:none;opacity:.6}
+.facepick{display:inline-flex;gap:6px}.facepick button[aria-pressed=true]{background:#ffcf33;color:#1a1440;border-color:#ffcf33}
+.mini-shots{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed #ffcf3355}.msrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.msrow input{width:58px;min-height:42px;text-align:center;font-size:15px}.msrow select{flex:1 1 150px;min-height:42px}.msrow .mchip{min-height:42px;min-width:42px}
+.autobox{margin:4px 0 14px}#aiAuto{width:100%;min-height:64px;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(90deg,#ffcf33,#ff8a3d);color:#1a1440}#aiAuto small{font-size:13px;font-weight:600;opacity:.85}
+.aipick{margin:6px 0 10px;padding:10px;border-radius:12px;border:2px solid #ffcf3366;background:#ffcf3312}.aichips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.aichip{display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border-radius:999px;background:#ffffff14;border:1px solid #fff3;font-size:14px;line-height:1.3}.aichip .x{min-height:32px;min-width:32px;padding:0;border-radius:999px;font-size:14px}
+.opts{margin-top:10px}.optime{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed #fff3}.optime input{width:56px;min-height:38px;font-size:15px;padding:4px 6px;text-align:center}.optime button{min-height:38px}.opt{border:1px solid #fff3;border-radius:14px;padding:10px;margin-top:8px;background:#ffffff08}.opt.on{border-color:#ffcf33;background:#ffcf3314}.opt .strip{display:flex;gap:4px;margin:6px 0;overflow-x:auto}.opt .strip img{width:58px;height:auto;border-radius:6px;border:1px solid #fff4}.opt .small{font-size:.82rem;opacity:.85}
+.opt.best{box-shadow:0 0 0 2px #7ee78755}.opt .strip img{cursor:pointer}.opt .strip img.sel{outline:3px solid #ffcf33}.pickrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.allopt{flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.allopt button{padding:6px 10px}
+.fstip{position:absolute;left:12px;right:12px;top:62px;z-index:9;background:#000d;color:#fff;border:1px solid #ffcf33;border-radius:12px;padding:10px 12px;font-size:.95rem;line-height:1.35}.fstip[hidden]{display:none}
+.facebox{margin-top:12px;padding-top:8px;border-top:1px dashed #fff3}.facerow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.fname{font-weight:800;min-width:70px}.chips{display:flex;gap:4px;overflow-x:auto;flex:1 1 100%;padding-bottom:4px}.chip{flex:none;min-width:40px;height:40px;padding:0 6px;border-radius:12px;border:1px solid #fff3;background:#ffffff10;font-size:1.3rem;line-height:1}.chip.on{border-color:#ffcf33;background:#ffcf3333;box-shadow:0 0 0 2px #ffcf33}
+</style>
+<div class="wrap">
+  <div class="shelf" id="dirShelf" aria-label="Saved directions"></div>
+  <p class="state" id="dirState">Loading saved directions…</p>
+</div>
+<main class="wrap main">
+  <div class="stagecol">
+    <div class="stage" id="dStage" aria-label="3D preview of the current shot">
+      <div class="tag" id="dTag">Choose a background from Step 2</div>
+      <div class="cap" id="dCap"></div>
+      <div class="scrub" id="dScrub"><input type="range" id="dScrubR" min="0" max="3" step="0.05" value="0" aria-label="Move through the current line"><span id="dScrubT">0.0 s</span></div>
+    </div>
+    <div class="navrow" hidden><button id="dPrev" aria-label="Previous shot">◀</button><button class="solid" id="dPlay" aria-pressed="false">▶ Play all</button><button id="dNext" aria-label="Next shot">▶</button><span class="state" id="dPos">0 / 0</span></div>
+  </div>
+  <div class="editor">
+    <section class="panel">
+      <h2>1. Paste your scene</h2>
+      <p>Paste the full scene, choose its background, then tap Divide into lines. No voices are made here; voices come in Step 4.</p>
+      <label class="f">Scene<textarea id="dText" style="min-height:220px" placeholder="MADHU: (whispering) Mahesh, Maths Sir vasthunnaru!&#10;Mahesh hides behind the door…"></textarea></label>
+      <label class="f" style="margin-top:10px">Background (from Step 2)<select id="dBg"><option value="">Choose a background from Step 2</option></select></label>
+      <p class="state" id="bgHint" style="margin-top:6px"></p>
+      <label class="tick" style="margin-top:8px"><input type="checkbox" id="dClear" checked> Clear face mode: fewer angles, talking face always clear (recommended)</label>
+      <label class="f" style="margin-top:8px">Camera style for AI camera<select id="dStyle"><option value="player">Player camera — the room and its people, close-ups only for punchlines (recommended)</option><option value="clear">Clear face — mostly close-ups on faces</option></select></label>
+      <label class="f" style="margin-top:8px">👥 How big characters look in the video<select id="dClose"><option value="vfar">Very small — big place around them</option><option value="far">Small</option><option value="normal" selected>Normal (now smaller than before)</option><option value="close">Big — faces close</option></select></label>
+      <label class="f" style="margin-top:8px">🎨 Video colour<select id="dLook"><option value="bright" selected>Bright &amp; fresh (recommended)</option><option value="cartoon">Cartoon pop — extra colourful</option><option value="warm">Warm film — golden, cosy</option><option value="cool">Cool — clean blue tint</option><option value="vintage">Old film — soft, faded</option><option value="natural">Natural — no colour change</option></select></label>
+      <label class="tick" style="display:none!important"><input type="checkbox" id="dBlur"> Background blur on close-ups (turn off if your phone gets slow)</label>
+      <details class="acting" id="dCost"><summary>👕 Costumes for this scene</summary><p class="state">Change clothes for this scene only. Your saved characters stay the same.</p><div id="dCostBody"></div></details>
+      <div class="row" style="margin-top:10px"><button class="solid" id="dSplit">Divide into lines</button></div>
+      <div class="reelbox" hidden style="display:none"><label class="f">😀 Talking face — show the speaker’s face for<select id="dFaceSec"><option value="0">No face shot</option><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option><option value="4">4 seconds</option><option value="5">5 seconds</option><option value="all">The whole line</option></select></label>
+        <button class="solid reelbtn" id="dReel">🎬 Make full reel<small>place · lines · characters · acting · camera · video — one tap</small></button>
+        <ol class="reelsteps" id="dReelSteps" aria-live="polite"></ol></div>
+      <p class="msg" id="dMsg" aria-live="polite"></p>
+    </section>
+    <section class="panel" id="linesPanel" hidden>
+      <h2>2. Every line</h2>
+      <label class="tick showall"><input type="checkbox" id="dAll"> ⚙ Show all controls (camera timeline, options, gags…)</label>
+      <p>Under each line: add shots, type each shot’s start and end seconds, and pick its camera angle. The 3D view shows that exact angle straight away. Then tap ▶ Play line and Save. Or tap ✨ AI camera and the AI makes the timeline for you, keeping the speaker’s face clear.</p>
+      <div class="autobox" hidden style="display:none"><button class="solid" id="aiAuto">🎬 AI Auto-Select<small>acting · effects · timing · camera — all lines in one tap</small></button><p class="state" id="aiAutoMsg" aria-live="polite"></p></div>
+      <div class="strip3" id="dStrip" aria-label="Scene strip"></div>
+      <details class="acting persbox" id="dPers"><summary>👤 Personality, age &amp; height of each character</summary><p class="state small">Changes how they stand, walk and move their hands in every line.</p><div id="dPersBody" class="persgrid"></div></details>
+      <details class="acting persbox" id="dMany"><summary>📋 Apply to many lines</summary><p class="state small">Pick a character, what to set, and the lines. Other choices in those lines stay the same.</p><div id="dManyBody"></div></details>
+      <details class="acting mapbox" id="dMapBox" open><summary>🗺 Where everyone starts — drag them</summary><div id="dMap"></div></details>
+      <details class="acting mapbox planbox" id="dPlanBox"><summary>🎥 Camera blueprint — draw, plan and preview every shot</summary><div id="dPlan"></div></details>
+      <label class="f pacebox">🗣 Talking speed<select id="dPace"><option value="1">Normal</option><option value="1.2" selected>Fast (recommended)</option><option value="1.4">Very fast</option><option value="1.6">Super fast</option></select></label>
+      <label class="tick slowtick" style="display:none!important"><input type="checkbox" id="dMovie" checked> 🎞 Movie camera look (soft background + light film grain)</label>
+      <label class="tick slowtick"><input type="checkbox" id="dTags"> 🏷 Show name tags while working (never in the video)</label>
+      <label class="tick slowtick"><input type="checkbox" id="dSlow"> 🐢 Slow preview (0.5×) — only for checking, the video stays normal speed</label>
+      <details class="acting cardbox"><summary>🎞 Title card &amp; end card</summary>
+        <label class="tick"><input type="checkbox" id="dCardOn" checked> Show the scene name at the start (about 2 s)</label>
+        <label class="f">End card text<input type="text" id="dCardEnd" maxlength="60" placeholder="To be continued…"></label>
+        <label class="f">Channel name (small, under it)<input type="text" id="dCardCh" maxlength="40" placeholder="e.g. Madhu Mahesh Comedy"></label>
+      </details>
+      <details class="acting joinbox" id="dJoin"><summary>🎬 Join many scenes into one video</summary><p class="state small">Tick the scenes in the order you want them. They play one after another in one video.</p><div id="dJoinList"></div><button class="solid" id="dJoinGo">🎬 Make joined video</button><div class="state" id="dJoinMsg" aria-live="polite"></div></details>
+      <div class="row qrow"><label class="f">Video quality<select id="dQual"><option value="720">Normal (720p)</option><option value="1080" selected>HD (1080p)</option></select></label><label class="f">Smoothness<select id="dFps"><option value="30" selected>30 frames / s</option><option value="60">60 frames / s (smoother)</option></select></label><button id="dProb">🔍 Check for problems</button></div>
+      <div class="state probmsg" id="dProbMsg" aria-live="polite"></div>
+      <div class="row" style="margin-bottom:10px"><button class="solid" id="aiAll">✨ AI camera for all lines</button><button class="solid" id="dPlayAll">▶ Play whole scene</button><button id="dRec">🎬 Make video (9:16)</button><button class="solid" id="aiAct">✨ AI acting for all lines</button><button id="dCheck">📊 Shot check</button></div>
+      <div id="dCheckMsg" aria-live="polite"></div>
+      <p class="state" id="dRecMsg" aria-live="polite"></p>
+      <div class="row allopt"><span class="state">Use one option for all lines:</span><button data-allopt="player">A Room</button><button data-allopt="clear">B Faces</button><button data-allopt="ots">C Shoulder</button><button data-allopt="comedy">D Comedy</button><button data-allopt="follow">E Follow</button></div>
+      <p class="state" id="aiAllMsg" aria-live="polite"></p>
+      <ol class="lines" id="dLines"></ol>
+    </section>
+    
+    <div class="savebar">
+      <button class="solid" id="dSave">Save direction</button>
+      <button id="dApproveAll" disabled>Approve whole scene</button>
+      <button id="dVerBtn">🕘 Versions</button><button id="dUndo" disabled>↶ Undo</button><button id="dRedo" disabled>↷ Redo</button><button id="dDup">⧉ Duplicate scene</button><button class="warn" id="dDel">Delete</button>
+      <span class="state" id="dApproveState"></span>
+      <span class="state" id="dSaveMsg" aria-live="polite"></span>
+      <div id="dVer" class="verbox" hidden></div>
+    </div>
+  </div>
+</main>
+</section>
+<script>
+{const route=()=>{const hsh=location.hash,tab=hsh==='#scenes'?'s':hsh==='#direction'?'d':'c';document.body.classList.toggle('smoothmode',hsh==='#smooth');document.getElementById('navSmooth').setAttribute('aria-current',hsh==='#smooth'?'page':'false');
+  document.getElementById('tabChars').hidden=tab!=='c';document.getElementById('tabScenes').hidden=tab!=='s';document.getElementById('tabDirection').hidden=tab!=='d';
+  document.getElementById('navChars').setAttribute('aria-current',tab==='c'&&hsh!=='#smooth'?'page':'false');window.dispatchEvent(new Event('studio-mode'));document.getElementById('navScenes').setAttribute('aria-current',tab==='s'?'page':'false');document.getElementById('navDir').setAttribute('aria-current',tab==='d'?'page':'false');
+  window.dispatchEvent(new Event('resize'))};
+ window.addEventListener('hashchange',route);route();}
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="kit.js"></script>
+<script src="chars.js"></script>
+<script src="scenes.js"></script>
+<script src="direction.js"></script>
+</body>
+</html>
