@@ -97,11 +97,12 @@ const src=(g,x,y,z,c)=>sources.push({g,v:new THREE.Vector3(x,y,z),c:c||0xffd9a0}
 
 /* ---------- props ---------- */
 let customs={};
+window.studioObjLib={CAT,WALLITEMS,get customs(){return customs},cleanCustom:d=>cleanCustom(d),slugS,refresh:()=>{try{fillTypes();renderCustoms()}catch(e){}}};
 function validType(t){return typeof t==='string'&&(TYPES.includes(t)||(t.startsWith('c_')&&!!customs[t.slice(2)]))}
 function buildCustom(g,o){const c=customs[o.type.slice(2)];if(!c)return;c.parts.forEach(p=>{const m=B(g,p.w,p.h,p.d,p.glow?null:(o.color&&p===c.parts[0]?o.color:p.color),p.x,p.y,p.z,p.glow?emat(p.color,1.2):null);m.rotation.y=p.ry*Math.PI/180;if(p.glow)src(g,p.x,p.y,p.z)})}
 const P={
 door:(g,o)=>{B(g,3.9,7.9,0.3,'#3a220f',0,3.95,-0.02);B(g,3.4,7.5,0.1,'#cdb994',0,3.75,0.12);B(g,3.4,0.6,0.12,'#8a7a62',0,0.3,0.13);const h=new THREE.Group();h.position.set(-1.65,0,0.2);g.add(h);B(h,3.3,7.4,0.3,o.color||'#7b4a2a',1.65,3.7,0);B(h,0.25,0.25,0.3,'#d4af37',2.8,3.6,0.2);
-  let a=0;const wp=new THREE.Vector3();anims.push(dt=>{g.getWorldPosition(wp);const DP=window.studioDoorPts,list=[...charRigs.map(r=>r.g.position),...(SV.actors?SV.actors():[]),...(DP&&performance.now()-DP.t<500?DP.pts:[])];let near=false;for(const p of list)if(Math.hypot(p.x-wp.x,p.z-wp.z)<4.2){near=true;break}
+  let a=0;const wp=new THREE.Vector3();anims.push(dt=>{g.getWorldPosition(wp);const DP=window.studioDoorPts,list=[...charRigs.map(r=>r.g.position),...(SV.actors?SV.actors():[]),...(DP&&performance.now()-DP.t<500?DP.pts:[])];let near=!!o.open;if(!near)for(const p of list)if(Math.hypot(p.x-wp.x,p.z-wp.z)<4.2){near=true;break}
     a+=((near?1.35:0)-a)*Math.min(1,dt*3);h.rotation.y=-a})},
 window:g=>{const sh=new THREE.Mesh(new THREE.BoxGeometry(3.6,3,10),shaftMat);sh.position.set(0,3.2,4.8);sh.rotation.x=-0.42;g.add(sh);B(g,4.4,3.8,0.3,'#f1f1f1',0,4.8,0);B(g,3.9,3.3,0.34,null,0,4.8,0,glassMat);[-1.2,0,1.2].forEach(x=>B(g,0.12,3.3,0.42,'#555b63',x,4.8,0));B(g,4.8,0.25,0.7,'#e0e0e0',0,2.85,0.25)},
 photo_frame:(g,o)=>{B(g,1.8,2.2,0.15,'#6d4c41',0,6.2,0);B(g,1.4,1.8,0.2,o.color||'#9fc5e8',0,6.2,0)},
