@@ -174,7 +174,7 @@ $('dBg').addEventListener('change',()=>{if(dir){dir.bg=$('dBg').value;markDirty(
 window.addEventListener('hashchange',()=>{if(location.hash==='#direction'){fillBg(dir?dir.bg:null);setTimeout(loadStage,50)}});
 
 /* ---------- stage ---------- */
-function loadStage(){const sv=SV();if(!sv||$('tabDirection').hidden)return;let bg=bgData($('dBg').value);if(bg&&dir&&dir.objMoves){bg=JSON.parse(JSON.stringify(bg));const A=[...bg.loc.objects,...(bg.extraObjects||[])];Object.keys(dir.objMoves).forEach(k=>{const o=A[Number(k)],m=dir.objMoves[k];if(o&&m){if(m.x!=null){o.x=m.x;o.z=m.z}if(m.rot!=null)o.rot=m.rot;if(m.hide){o.x=900;o.z=900}}})}if(bg&&dir&&dir.objAdds&&dir.objAdds.length){if(!dir.objMoves)bg=JSON.parse(JSON.stringify(bg));bg.extraObjects=[...(bg.extraObjects||[]),...dir.objAdds.filter(a=>a.type!=='banana').map(a=>({type:a.type,x:a.x,z:a.z,rot:a.rot||0}))]}curBg=bg;
+function loadStage(){const sv=SV();if(!sv||$('tabDirection').hidden)return;let bg=bgData($('dBg').value);if(bg&&dir&&dir.objMoves){bg=JSON.parse(JSON.stringify(bg));const A=[...bg.loc.objects,...(bg.extraObjects||[])];Object.keys(dir.objMoves).forEach(k=>{const o=A[Number(k)],m=dir.objMoves[k];if(o&&m){if(m.x!=null){o.x=m.x;o.z=m.z}if(m.rot!=null)o.rot=m.rot;if(m.size!=null)o.size=m.size;if(m.hide){o.x=900;o.z=900}}})}if(bg&&dir&&dir.objAdds&&dir.objAdds.length){if(!dir.objMoves)bg=JSON.parse(JSON.stringify(bg));bg.extraObjects=[...(bg.extraObjects||[]),...dir.objAdds.filter(a=>a.type!=='banana').map(a=>({type:a.type,x:a.x,z:a.z,rot:a.rot||0}))]}curBg=bg;
   sv.host($('dStage'));Object.values(rigs).forEach(r=>sv.remove(r.g));rigs={};
   if(!bg){$('dTag').textContent='Choose a background from Step 2';stageReady=false;return}
   worldRef=sv.load({loc:bg.loc,time:bg.time,weather:bg.weather,mood:bg.mood,preset:bg.preset,extraObjects:bg.extraObjects,title:bg.title});stageReady=true;
@@ -198,7 +198,7 @@ let obst=[],seatsUsed={},fixNotes=[];
 function buildObstacles(){obst=[];if(!curBg)return;const objs=[...curBg.loc.objects,...curBg.extraObjects];
   objs.forEach(o=>{if(o.wall&&curBg.loc.setting==='interior')return;if(o.moving)return;
     if(o.type==='doorway_wall'){[-3.5,3.5].forEach(lx=>{const p=toW(o,lx,0);obst.push({x:p.x,z:p.z,hw:1.5,hd:0.2,rot:o.rot||0,type:'wall',o})});return}
-    let d=DIM[o.type];if(!d&&o.type.startsWith('c_')){d=[2,2]}if(!d)return;obst.push({x:o.x,z:o.z,hw:d[0]/2,hd:d[1]/2,rot:o.rot||0,type:o.type,o})})}
+    let d=DIM[o.type];if(!d&&o.type.startsWith('c_')){d=[2,2]}if(!d)return;const S9=o.size||1;obst.push({x:o.x,z:o.z,hw:d[0]/2*S9,hd:d[1]/2*S9,rot:o.rot||0,type:o.type,o})})}
 function local(b,x,z){const a=b.rot*Math.PI/180,dx=x-b.x,dz=z-b.z;return{lx:dx*Math.cos(a)-dz*Math.sin(a),lz:dx*Math.sin(a)+dz*Math.cos(a)}}
 function inside(b,x,z,pad){const p=local(b,x,z);return Math.abs(p.lx)<b.hw+pad&&Math.abs(p.lz)<b.hd+pad}
 function pushOut(x,z,pad,skip){for(let it=0;it<4;it++){let moved=false;obst.forEach(b=>{if(b===skip||!inside(b,x,z,pad))return;const p=local(b,x,z);
@@ -1368,6 +1368,7 @@ function renderPlan0(host){const PB=host.closest('details')||$('dPlanBox');if(PV
       const dn=mk('button','mchip','\u2713 Done');dn.type='button';dn.addEventListener('click',()=>{PV.selPer=null;updObar();draw()});obar.appendChild(dn);return}
     const o=PV.selObj;if(!o||!allObjs().includes(o))return;const nm=(o.label||o.type||'thing').replace(/_/g,' ');obar.appendChild(mk('span','state small','\u{1F4E6} '+nm+':'));
     [['\u27F2 Turn left',-45],['Turn right \u27F3',45]].forEach(([t,v])=>{const b=mk('button','mchip',t);b.type='button';b.addEventListener('click',()=>{const b0=obst.find(q=>q.o===o);const r0=(b0&&b0.rot!=null?b0.rot:(o.rot||0));planSaveObj(o,{rot:((r0+v)%360+360)%360})});obar.appendChild(b)});
+    {const sz=o.size||1;[['\u2795 Bigger',1.15],['\u2796 Smaller',1/1.15]].forEach(([t,k])=>{const b=mk('button','mchip',t);b.type='button';b.setAttribute('aria-label',t+' '+nm);b.addEventListener('click',()=>planSaveObj(o,{size:+Math.max(0.3,Math.min(3,(o.size||1)*k)).toFixed(2)}));obar.appendChild(b)});obar.appendChild(mk('span','state small','Size '+Math.round(sz*100)+'%'));if(sz!==1){const rs=mk('button','mchip','\u21BA Normal size');rs.type='button';rs.addEventListener('click',()=>planSaveObj(o,{size:1}));obar.appendChild(rs)}}
     const dn=mk('button','mchip','\u2713 Done');dn.type='button';dn.addEventListener('click',()=>{PV.selObj=null;updObar();draw()});obar.appendChild(dn)};
   const FIT=Math.min(W/(X1-X0),(H-18)/(Z1-Z0)),S=()=>FIT*PV.zoom,sx=x=>(x-PV.cx)*S()+W/2,sz=z=>(z-PV.cz)*S()+H/2,wx=px=>(px-W/2)/S()+PV.cx,wz=py=>(py-H/2)/S()+PV.cz;
   const people=()=>{const P=[];(curBg.chars||[]).forEach((c,k)=>{const r=rigs[c.name],col=(r&&r.look&&r.look.topColor)||PCOL[(k+1)%PCOL.length];if(PV.line<0){const SP=dir.startPos&&dir.startPos[c.name];P.push({name:c.name,x:SP?SP.x:c.x,z:SP?SP.z:c.z,f:SP&&SP.f!=null?SP.f:(c.facing||0),col})}else if(r&&!r.gone)P.push({name:c.name,x:r.pos.x,z:r.pos.z,f:r.facing||0,col,path:r.path})});return P};
