@@ -814,7 +814,7 @@ function renderSceneShelf(){const sh=$('sceneShelf');sh.textContent='';const nb=
   db.collection('scenes').onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);scenes=s.docs.map(d=>{const v=d.data()||{};return{id:d.id,...cleanScene(v),text:txt(v.text,8000),locationId:txt(v.locationId,80),order:Number(v.order)||0,updatedAt:Number(v.updatedAt)||0}}).sort((a,b)=>(a.order||1e12)-(b.order||1e12)||a.updatedAt-b.updatedAt);renderSceneShelf();renderLocs();tryAutoScene()},
     ()=>{clearTimeout(timer);$('sceneState').textContent='Saved scenes are not available right now.'});
 })();
-(async()=>{try{sample=await claude.use('sample')}catch(e){}if(!sample){$('readScene').disabled=true;$('sceneMsg').textContent='Scene reading isn’t available in this view.'}})();
+(async()=>{try{sample=await claude.use('sample')}catch(e){}if(!sample){$('readScene').disabled=true;$('advScene').disabled=true;$('sceneMsg').textContent='Scene reading isn’t available in this view.'}})();
 
 /* ---------- show a scene ---------- */
 function dlRow(dl,k,v){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');if(Array.isArray(v)){const ul=document.createElement('ul');v.forEach(x=>{const li=document.createElement('li');li.textContent=x;ul.appendChild(li)});dd.appendChild(ul)}else dd.textContent=v;dl.append(dt,dd)}
@@ -837,7 +837,7 @@ function show(sc){stopSounds();if(typeof select==='function'&&sel)select(null);i
 ['aTime','aWeather','aMood','aPreset'].forEach(id=>$(id).addEventListener('input',()=>{if(!cur)return;cur.preset=$('aPreset').value;cur.time=$('aTime').value;cur.weather=$('aWeather').value;cur.mood=$('aMood').value;applyAtmos();if(!cur.locOnly)$('sceneSave').textContent='Not saved yet'}));
 
 /* ---------- read a scene ---------- */
-function buildPrompt(text,photo){
+function buildPrompt(text,photo,adv){
   const locList=Object.keys(locs).map(id=>({id,name:locs[id].name,setting:locs[id].setting,summary:locs[id].summary}));
   const people=(window.studioChars||[]).map(c=>c.name);
   return 'You are the art director and cinematographer for a Telugu comedy series made with simple blocky 3D characters. Read the scene below very carefully: its situation, location, time, weather, mood, characters and actions. Then design the 3D background it needs, using ONLY objects from the catalog.\n\n'+
@@ -849,6 +849,7 @@ function buildPrompt(text,photo){
   'INDOOR rooms come in three sizes (pick location.size to fit the place): small = floor x -9..9, z -7..5, walls at z -8 and x ±10; medium = floor x -13..13, z -11..7, walls at z -12 and x ±14; large = floor x -19..19, z -15..11, walls at z -16 and x ±20. Front is open toward the camera. Wall items (door, window, photo_frame, clock, calendar, tube_light, curtain, mirror, blackboard, pooja_shelf, switchboard, poster) need "wall":"back"|"left"|"right" plus x (back wall) or z (side walls). Leave the middle (x -6..6, z -6..4) mostly free for the characters to act. '+
   'OUTDOOR: keep the acting area near x -10..10, z -8..6 free; place roads, buildings and trees around and behind it, far things at z -30 to -100, hills at about z -110. A road at z 0 with rot 0 runs left-right. rot is degrees around the vertical axis. '+
   'If the scene moves between rooms of one house or building, split the indoor space with inner_wall and doorway_wall so each room is visible. Use crowd (with count and walking) for markets, bus stops, weddings, offices or any busy place. Use 12 to 45 objects so the place feels full and believable, matching every important element the scene mentions plus normal everyday details for that kind of Telugu/Indian place. Add 2-5 \"extra\" people who belong to this place, each doing its activity (customers eating at a tea stall, students writing, clerks typing, patients lying, people waiting with phones), unless the scene says the place is empty. Keep them in the back half and the sides, never where the main characters stand or between them and the camera. Dress every indoor wall that the camera can see (at least 4 wall items in total, e.g. photo_frame, calendar, clock, switchboard, tube_light, poster, window) so close-ups never show a blank wall; also put something interesting near where the characters stand.\n\n'+
+  (adv?advBlock(adv):'')+
   'Reply with JSON only, no other text, in this shape:\n'+
   '{"title":"short scene title","summary":"one or two sentences about what happens","location":{"reuseId":"id of a saved location if it is the same place, else empty","name":"short place name e.g. Madhu\'s house - hall","summary":"one sentence describing the place","setting":"interior|exterior","size":"small|medium|large (indoor only)","floor":"'+FLOORS.join('|')+'","wallColor":"#rrggbb","ground":"'+GROUNDS.join('|')+'","objects":[{"type":"catalog type","x":0,"z":0,"rot":0,"wall":"back|left|right (wall items only)","color":"#rrggbb optional","label":"text for blackboard/shop/signboard, optional","count":"crowd only","walking":"crowd only, true/false","moving":"true for vehicles/animals that pass by"}]},'+
   '"extraObjects":[only when reusing a location: scene-specific objects to add, same shape],'+
@@ -864,17 +865,27 @@ $('placeFile').addEventListener('change',e=>{const f=e.target.files&&e.target.fi
     c.toBlob(b=>{placeBlob=b;$('photoBtn').disabled=!sample;$('sceneMsg').textContent='Photo ready. Tap "Build from photo".'},'image/jpeg',0.85);const t=$('placeThumb');t.textContent='';const im=document.createElement('img');im.alt='Place photo';im.src=c.toDataURL('image/jpeg',0.6);t.appendChild(im);URL.revokeObjectURL(url)};img.src=url});
 $('photoBtn').addEventListener('click',()=>readScene(true));
 $('readScene').addEventListener('click',()=>readScene(false));
-async function readScene(usePhoto){const text=$('sceneText').value.trim(),msg=$('sceneMsg');
+/* ✨ advanced: better, more detailed; every tap gives a new, different version */
+const ADVSTYLE=['the main fixtures along the LEFT wall','the main fixtures along the BACK wall','the main fixtures along the RIGHT wall','an L-shaped layout using the back and one side wall','a mirror image of a usual layout','the place seen from a new angle: the entrance on a side wall','fixtures split between both side walls with the middle open','a cramped, cluttered, lived-in version','a neat, freshly cleaned version with more decoration','a bigger version of the place with an extra area'];
+let advN=0,advHist=[],advPrev=[];
+function advBlock(a){return 'ADVANCED BUILD (version '+a.n+'): this is a premium, more detailed rebuild. Think step by step about the scene before placing anything. Follow the scene text very closely: every place, object, fixture and detail it mentions must be there (for a toilet/bathroom with cubicles or stalls use toilet_cubicle, one per stall, side by side; doors are toilet_cubicle doors or wall doors). '+
+  'Use 25 to 60 objects: add realistic small details for this kind of Telugu/Indian place (posters, switchboards, tube lights, buckets, mugs, dustbins, plants, signboards, steel vessels, wall clocks, windows). Choose fitting wall colours and floor. Keep a clear walking and acting area for the characters, and keep objects from overlapping. '+
+  'MAKE IT CLEARLY DIFFERENT from earlier versions: use '+a.style+'.'+(a.prev.length?' Earlier versions the user did NOT like (do not repeat these layouts): '+JSON.stringify(a.prev)+'.':'')+' Do not reuse a saved location: always set location.reuseId to empty and design location.objects fully.\n\n'}
+function layoutSig(loc){if(!loc)return'';const O=(loc.objects||[]).slice(0,40).map(o=>o.type+(o.wall?'@'+o.wall:'@'+Math.round(o.x)+','+Math.round(o.z)));return (loc.size||'')+' '+(loc.floor||'')+' '+O.join(' ')}
+$('advScene').addEventListener('click',()=>readScene(false,true));
+$('prevScene').addEventListener('click',()=>{const p=advHist.pop();if(!p)return;show(p);$('sceneMsg').textContent='Back to the previous version.';$('sceneSave').textContent='Not saved yet';$('prevScene').hidden=!advHist.length});
+async function readScene(usePhoto,adv){const text=$('sceneText').value.trim(),msg=$('sceneMsg');let A=null;if(adv){advN++;if(cur&&cur.loc){const sig=layoutSig(cur.loc);if(sig&&!advPrev.includes(sig))advPrev.push(sig);if(advPrev.length>4)advPrev.shift()}A={n:advN,style:ADVSTYLE[(advN-1+Math.floor(Math.random()*3))%ADVSTYLE.length],prev:advPrev.slice(-3).map(x=>x.slice(0,500))}}
   if(!usePhoto&&text.length<20){msg.textContent='Paste the full scene first (a few lines at least).';return}if(!sample)return;if(usePhoto&&!placeBlob){msg.textContent='Upload a photo of the place first.';return}
-  const btn=$('readScene'),pb=$('photoBtn');btn.disabled=pb.disabled=true;msg.textContent=usePhoto?'Studying the photo and rebuilding the place… this can take up to a minute.':'Reading the scene and designing the background… this can take up to a minute.';
-  try{const r=await sample.json(buildPrompt(text,usePhoto),usePhoto?{modelTier:'complex',images:[placeBlob]}:{modelTier:'complex'});
-    const sc=cleanScene(r);const L=r&&r.location||{};let locationId=txt(L.reuseId,80),loc=locs[locationId],isNewLoc=false;
+  const btn=$('readScene'),pb=$('photoBtn'),ab=$('advScene');btn.disabled=pb.disabled=ab.disabled=true;msg.textContent=adv?'\u2728 Building advanced version '+A.n+' (more detail, new layout)\u2026 this can take up to a minute.':usePhoto?'Studying the photo and rebuilding the place… this can take up to a minute.':'Reading the scene and designing the background… this can take up to a minute.';
+  try{const r=await sample.json(buildPrompt(text,usePhoto,A),usePhoto?{modelTier:'complex',images:[placeBlob]}:{modelTier:'complex'});
+    const sc=cleanScene(r);const L=r&&r.location||{};let locationId=adv?'':txt(L.reuseId,80),loc=locs[locationId],isNewLoc=false;
     if(!loc){loc=cleanLoc(L);fixLayout(loc);unOverlap(loc);isNewLoc=true;locationId=slugS(loc.name)+'-'+Date.now().toString(36);
-      if(!loc.objects.length){msg.textContent='The place came back empty. Please try again.';btn.disabled=false;pb.disabled=!placeBlob;return}}
-    show({...sc,id:null,text:text||'Built from a photo of the place',locationId,loc,isNewLoc});
-    msg.textContent='Done! Check the camera shots above the editor, adjust the atmosphere if needed, then save the scene.';$('sceneSave').textContent='Not saved yet'}
+      if(!loc.objects.length){msg.textContent='The place came back empty. Please try again.';btn.disabled=ab.disabled=false;pb.disabled=!placeBlob;return}}
+    if(adv&&cur&&cur.loc){try{advHist.push(JSON.parse(JSON.stringify(cur)));if(advHist.length>8)advHist.shift()}catch(e){}}$('prevScene').hidden=!advHist.length;
+    show({...sc,id:adv&&cur?cur.id||null:null,text:text||'Built from a photo of the place',locationId,loc,isNewLoc});
+    msg.textContent=adv?'\u2728 Advanced version '+A.n+' is ready. Not good? Tap \u2728 Create advanced again for a new, different one, or \u21BA Previous version to go back. Save the scene when you like it.':'Done! Check the camera shots above the editor, adjust the atmosphere if needed, then save the scene.';$('sceneSave').textContent='Not saved yet'}
   catch(e){msg.textContent=e&&e.code==='not_granted'?'Scene reading was not allowed.':e&&e.code==='rate_limited'?'Too many tries. Wait a minute and try again.':'Could not read the scene. Please try again.'}
-  btn.disabled=false;pb.disabled=!placeBlob}
+  btn.disabled=ab.disabled=false;pb.disabled=!placeBlob}
 
 /* ---------- save / delete ---------- */
 let saving=false;
